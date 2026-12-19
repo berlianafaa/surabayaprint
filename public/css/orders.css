@@ -1,0 +1,257 @@
+.merchant-orders-page {
+    padding: 2rem 0 4rem;
+}
+
+.merchant-orders-heading {
+    margin-bottom: 1.25rem;
+}
+
+.merchant-orders-heading > p {
+    margin: 0 0 0.25rem;
+    color: #2563EB;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.merchant-orders-heading h1 {
+    margin: 0 0 0.3rem;
+    color: #172B4D;
+    font-size: 1.7rem;
+    font-weight: 700;
+}
+
+.merchant-orders-heading > span {
+    color: #69758A;
+    font-size: 0.9rem;
+}
+
+.merchant-orders-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.merchant-order-card {
+    padding: 1.2rem;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    background: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(23, 43, 77, 0.05);
+}
+
+.merchant-order-header,
+.merchant-order-total,
+.merchant-order-line {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.merchant-order-header {
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid #EEF2F7;
+}
+
+.merchant-order-number,
+.merchant-order-date {
+    display: block;
+}
+
+.merchant-order-number {
+    color: #172B4D;
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.merchant-order-date {
+    margin-top: 0.15rem;
+    color: #7A869A;
+    font-size: 0.75rem;
+}
+
+.order-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-status-pending_approval {
+    background: #FFF4D6;
+    color: #A16207;
+}
+
+.order-status-awaiting_payment {
+    background: #EAF3FF;
+    color: #1D4ED8;
+}
+
+.order-status-processing {
+    background: #EDE9FE;
+    color: #6D28D9;
+}
+
+.order-status-rejected {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.order-status-completed {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.merchant-order-customer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0.9rem 0;
+}
+
+.merchant-order-customer span,
+.merchant-order-customer strong {
+    display: block;
+}
+
+.merchant-order-customer span {
+    margin-bottom: 0.2rem;
+    color: #7A869A;
+    font-size: 0.72rem;
+}
+
+.merchant-order-customer strong {
+    color: #172B4D;
+    font-size: 0.82rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.merchant-order-lines {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.merchant-order-line {
+    padding: 0.7rem;
+    border-radius: 10px;
+    background: #F8FAFC;
+}
+
+.merchant-order-line strong {
+    color: #172B4D;
+    font-size: 0.82rem;
+}
+
+.merchant-order-line p {
+    margin: 0.25rem 0 0;
+    color: #69758A;
+    font-size: 0.76rem;
+    white-space: pre-line;
+}
+
+.merchant-order-line > span {
+    color: #42526E;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.merchant-order-note,
+.merchant-order-message {
+    margin: 0.8rem 0 0;
+    color: #526179;
+    font-size: 0.8rem;
+}
+
+.merchant-order-total {
+    align-items: center;
+    margin-top: 0.8rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #EEF2F7;
+    color: #42526E;
+    font-size: 0.82rem;
+}
+
+.merchant-order-total strong {
+    color: #2563EB;
+    font-size: 0.95rem;
+}
+
+.merchant-order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.9rem;
+}
+
+.merchant-order-actions form {
+    margin: 0;
+}
+
+.merchant-order-actions button {
+    min-height: 40px;
+    padding: 0.5rem 0.8rem;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.merchant-approve-btn {
+    border: 1px solid #2563EB;
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+.merchant-reject-btn {
+    border: 1px solid #FECACA;
+    background: #FFFFFF;
+    color: #DC2626;
+}
+
+.merchant-order-actions .merchant-order-message {
+    margin: 0;
+}
+
+.merchant-orders-empty {
+    padding: 3rem 1rem;
+    border: 1px dashed #CBD5E1;
+    border-radius: 14px;
+    background: #FFFFFF;
+    text-align: center;
+}
+
+.merchant-orders-empty > i {
+    color: #94A3B8;
+    font-size: 2rem;
+}
+
+.merchant-orders-empty h2 {
+    margin: 0.65rem 0 0.25rem;
+    color: #172B4D;
+    font-size: 1rem;
+}
+
+.merchant-orders-empty p {
+    margin: 0;
+    color: #69758A;
+    font-size: 0.82rem;
+}
+
+@media (max-width: 575.98px) {
+    .merchant-order-card {
+        padding: 0.9rem;
+    }
+
+    .merchant-order-customer {
+        grid-template-columns: 1fr;
+    }
+
+    .merchant-order-header {
+        flex-direction: column;
+    }
+}
