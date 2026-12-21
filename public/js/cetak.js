@@ -805,7 +805,7 @@
                                 },
                         file_name: state.uploadedFile ? state.uploadedFile.name : null,
                         pickup: s.pickup,
-                        distance_km: s.jarakKm
+                        distance_km: s.pickup === 'antar' ? s.jarakKm : null
                     }
                     });
                 }

@@ -57,6 +57,26 @@ class OrderWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_customer_can_submit_multiple_pickup_orders_with_zero_distance(): void
+    {
+        $merchant = $this->createMerchant('Percetakan Ambil');
+        $customer = User::factory()->create(['role' => 'pelanggan']);
+        $payload = $this->validOrderPayload($merchant->partnerProfile->id);
+        $payload['items'][] = $payload['items'][0];
+        $payload['items'][0]['distance_km'] = 0;
+        $payload['items'][1]['distance_km'] = 0;
+
+        $response = $this->actingAs($customer)->postJson(route('orders.store'), $payload);
+
+        $response->assertCreated();
+        $this->assertDatabaseCount('orders', 1);
+        $order = Order::where('user_id', $customer->id)->firstOrFail();
+        $this->assertSame('ambil', $order->items[0]['pickup']);
+        $this->assertNull($order->items[0]['distance_km']);
+        $this->assertSame('ambil', $order->items[1]['pickup']);
+        $this->assertNull($order->items[1]['distance_km']);
+    }
+
     public function test_banner_order_total_uses_square_meter_price_and_quantity(): void
     {
         $merchant = $this->createMerchant('Happy Print');

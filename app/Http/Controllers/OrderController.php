@@ -51,6 +51,19 @@ class OrderController extends Controller
     {
         abort_unless($request->user()->role === 'pelanggan', 403);
 
+        if (is_array($request->input('items'))) {
+            $items = $request->input('items');
+
+            foreach ($items as &$item) {
+                if (is_array($item) && ($item['pickup'] ?? null) === 'ambil') {
+                    $item['distance_km'] = null;
+                }
+            }
+            unset($item);
+
+            $request->merge(['items' => $items]);
+        }
+
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_address' => ['required', 'string', 'max:1000'],

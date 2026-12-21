@@ -386,7 +386,13 @@
       customer_address: address.value.trim(),
       additional_note: note ? note.value.trim() : '',
       items: selected.map(function (item) {
-        return item.orderData;
+        if (!item.orderData) {
+          return item.orderData;
+        }
+        return {
+          ...item.orderData,
+          distance_km: item.orderData.pickup === 'antar' ? item.orderData.distance_km : null
+        };
       })
     };
 
