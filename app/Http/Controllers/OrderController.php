@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ChatRoom;
 use App\Models\Order;
 use App\Models\PartnerProfile;
+use App\Notifications\OrderStatusNotification;
 use App\Services\OrderPricingService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -183,6 +185,15 @@ class OrderController extends Controller
             'status' => 'awaiting_payment',
             'approved_at' => now(),
         ]);
+        ChatRoom::query()->firstOrCreate([
+            'customer_id' => $order->user_id,
+            'partner_profile_id' => $order->partner_profile_id,
+        ]);
+        $order->refresh()->user->notify(new OrderStatusNotification(
+            'Pesanan Diterima Mitra',
+            'Pesanan Anda sedang diproses, mohon untuk menunggu.',
+            $order->id,
+        ));
 
         return redirect()->route('mitra.orders.index')->with('success', 'Pesanan disetujui. Pelanggan dapat melanjutkan pembayaran.');
     }
@@ -220,6 +231,15 @@ class OrderController extends Controller
             'status' => 'completed',
             'completed_at' => now(),
         ]);
+        $pickup = collect($order->refresh()->items)->first()['pickup'] ?? 'ambil';
+        $message = $pickup === 'antar'
+            ? 'Pesanan sudah jadi dan akan diantar ke alamat Anda.'
+            : 'Pesanan sudah jadi dan bisa diambil di tempat.';
+        $order->user->notify(new OrderStatusNotification(
+            'Pesanan Sudah Jadi',
+            $message,
+            $order->id,
+        ));
 
         return redirect()->route('mitra.orders.index')->with('success', 'Pesanan ditandai selesai.');
     }

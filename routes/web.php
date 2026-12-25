@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PartnerController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PartnerPortalController;
@@ -23,6 +24,12 @@ Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 
 Route::get('/cetak', [OrderController::class, 'create'])->middleware('auth')->name('cetak');
 Route::view('/tentang-kami', 'tentang-kami')->name('tentang-kami');
+Route::middleware('auth')->group(function () {
+    Route::get('/pesanan/{order}/chat', [ChatController::class, 'show'])->name('orders.chat');
+    Route::post('/pesanan/{order}/chat', [ChatController::class, 'store'])->name('chat.store');
+    Route::get('/chat/{chatRoom}', [ChatController::class, 'showRoom'])->name('chat.room');
+    Route::post('/chat/{chatRoom}/pesan', [ChatController::class, 'storeRoom'])->name('chat.room.store');
+});
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -41,13 +48,12 @@ Route::middleware(['auth', 'customer'])->group(function () {
     Route::get('/beranda', [HomeController::class, 'index'])->name('beranda');
 
     Route::view('/status-pesanan', 'status-pesanan')->name('status-pesanan');
-    Route::view('/chat', 'chat')->name('chat');
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat');
     Route::view('/profil', 'profil', ['activeSection' => 'profile'])->name('profil');
     Route::get('/riwayat-pesanan', [OrderController::class, 'history'])->name('riwayat-pesanan');
 
     Route::post('/pesanan', [OrderController::class, 'store'])->name('orders.store');
     Route::post('/pesanan/{order}/payment', [OrderController::class, 'pay'])->name('orders.pay');
-
     Route::put('/profil', function (Request $request) {
         $user = $request->user();
         $validated = $request->validate([
@@ -70,6 +76,7 @@ Route::middleware(['auth', 'partner'])->group(function () {
     Route::prefix('mitra')->name('partner.')->group(function () {
         Route::get('/dashboard', [PartnerPortalController::class, 'dashboard'])->name('dashboard');
         Route::put('/dashboard', [PartnerPortalController::class, 'update'])->name('dashboard.update');
+        Route::get('/chat', [ChatController::class, 'index'])->name('chat');
     });
 
     Route::get('/mitra/pesanan', [OrderController::class, 'merchantIndex'])->name('mitra.orders.index');

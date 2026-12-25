@@ -217,6 +217,9 @@
                                 @elseif ($order->status === 'completed')
                                     <p class="customer-order-message order-message-completed"><i class="bi bi-check-circle"></i> Pesanan telah selesai.</p>
                                 @endif
+                                @if (in_array($order->status, ['awaiting_payment', 'processing', 'completed'], true))
+                                    <a href="{{ route('orders.chat', $order) }}" class="customer-order-message">Chat dengan Mitra</a>
+                                @endif
                             </article>
                         @empty
                             <div class="order-list-empty">

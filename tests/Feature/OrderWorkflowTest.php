@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\ChatMessage;
+use App\Models\ChatRoom;
 use App\Models\Order;
 use App\Models\PartnerProfile;
 use App\Models\User;
+use App\Notifications\OrderStatusNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class OrderWorkflowTest extends TestCase
@@ -163,6 +167,192 @@ class OrderWorkflowTest extends TestCase
             'payment_status' => 'paid',
             'payment_method' => 'qris',
         ]);
+    }
+
+    public function test_merchant_approval_and_completion_send_customer_notifications(): void
+    {
+        Notification::fake();
+        $customer = User::factory()->create(['role' => 'pelanggan']);
+        $merchant = $this->createMerchant('Notifikasi Print');
+        $createResponse = $this->actingAs($customer)->postJson(
+            route('orders.store'),
+            $this->validOrderPayload($merchant->partnerProfile->id, [
+                'pickup' => 'antar',
+                'distance_km' => 2,
+                'specification' => [
+                    'quantity' => 4,
+                    'products' => [
+                        ['id' => 'map', 'quantity' => 4],
+                    ],
+                ],
+            ]),
+        );
+        $orderId = $createResponse->assertCreated()->json('orders.0.id');
+
+        $this->actingAs($merchant)
+            ->post(route('orders.approve', $orderId))
+            ->assertRedirect(route('mitra.orders.index'));
+        Notification::assertSentTo(
+            $customer,
+            OrderStatusNotification::class,
+            fn (OrderStatusNotification $notification): bool => $notification->message === 'Pesanan Anda sedang diproses, mohon untuk menunggu.'
+                && $notification->orderId === $orderId,
+        );
+
+        $this->actingAs($customer)
+            ->post(route('orders.pay', $orderId), ['payment_method' => 'qris']);
+        $this->actingAs($merchant)
+            ->post(route('orders.complete', $orderId))
+            ->assertRedirect(route('mitra.orders.index'));
+        Notification::assertSentTo(
+            $customer,
+            OrderStatusNotification::class,
+            fn (OrderStatusNotification $notification): bool => $notification->message === 'Pesanan sudah jadi dan akan diantar ke alamat Anda.'
+                && $notification->orderId === $orderId,
+        );
+    }
+
+    public function test_one_chat_room_keeps_history_for_all_orders_with_the_same_partner(): void
+    {
+        $customer = User::factory()->create(['role' => 'pelanggan']);
+        $merchant = $this->createMerchant('Chat Berulang');
+        $firstResponse = $this->actingAs($customer)->postJson(
+            route('orders.store'),
+            $this->validOrderPayload($merchant->partnerProfile->id),
+        );
+        $firstOrderId = $firstResponse->assertCreated()->json('orders.0.id');
+        $secondResponse = $this->actingAs($customer)->postJson(
+            route('orders.store'),
+            $this->validOrderPayload($merchant->partnerProfile->id),
+        );
+        $secondOrderId = $secondResponse->assertCreated()->json('orders.0.id');
+
+        $this->actingAs($merchant)->post(route('orders.approve', $firstOrderId));
+        $this->actingAs($merchant)->post(route('orders.approve', $secondOrderId));
+
+        $room = ChatRoom::query()
+            ->where('customer_id', $customer->id)
+            ->where('partner_profile_id', $merchant->partnerProfile->id)
+            ->firstOrFail();
+
+        $this->actingAs($customer)
+            ->post(route('chat.room.store', $room), [
+                'order_id' => $secondOrderId,
+                'message' => 'Pesanan kedua sudah bisa diproses?',
+            ])
+            ->assertRedirect(route('chat.room', $room));
+
+        $this->actingAs($merchant)
+            ->get(route('chat.room', $room))
+            ->assertOk()
+            ->assertSee('Pesanan #'.str_pad((string) $firstOrderId, 6, '0', STR_PAD_LEFT))
+            ->assertSee('Pesanan #'.str_pad((string) $secondOrderId, 6, '0', STR_PAD_LEFT))
+            ->assertSee('Pesanan kedua sudah bisa diproses?');
+
+        $this->assertSame(1, ChatRoom::query()
+            ->where('customer_id', $customer->id)
+            ->where('partner_profile_id', $merchant->partnerProfile->id)
+            ->count());
+        $this->assertDatabaseHas('chat_messages', [
+            'chat_room_id' => $room->id,
+            'order_id' => $secondOrderId,
+            'sender_id' => $customer->id,
+            'message' => 'Pesanan kedua sudah bisa diproses?',
+        ]);
+    }
+
+    public function test_customer_can_open_each_old_order_context_inside_the_same_partner_room(): void
+    {
+        $customer = User::factory()->create(['role' => 'pelanggan']);
+        $merchant = $this->createMerchant('Riwayat Chat Mitra');
+        $firstResponse = $this->actingAs($customer)->postJson(
+            route('orders.store'),
+            $this->validOrderPayload($merchant->partnerProfile->id),
+        );
+        $firstOrderId = $firstResponse->assertCreated()->json('orders.0.id');
+        $secondResponse = $this->actingAs($customer)->postJson(
+            route('orders.store'),
+            $this->validOrderPayload($merchant->partnerProfile->id),
+        );
+        $secondOrderId = $secondResponse->assertCreated()->json('orders.0.id');
+
+        $this->actingAs($merchant)->post(route('orders.approve', $firstOrderId));
+        $this->actingAs($merchant)->post(route('orders.approve', $secondOrderId));
+
+        $room = ChatRoom::query()
+            ->where('customer_id', $customer->id)
+            ->where('partner_profile_id', $merchant->partnerProfile->id)
+            ->firstOrFail();
+
+        $this->actingAs($customer)
+            ->get(route('chat.room', ['chatRoom' => $room, 'order' => $firstOrderId]))
+            ->assertOk()
+            ->assertSee('Pesanan #'.str_pad((string) $firstOrderId, 6, '0', STR_PAD_LEFT))
+            ->assertViewHas('selectedOrder', fn (Order $order): bool => $order->id === $firstOrderId);
+
+        $this->actingAs($customer)
+            ->get(route('chat.room', ['chatRoom' => $room, 'order' => $secondOrderId]))
+            ->assertOk()
+            ->assertViewHas('selectedOrder', fn (Order $order): bool => $order->id === $secondOrderId);
+    }
+
+    public function test_approved_partner_can_open_the_customer_chat_page(): void
+    {
+        $customer = User::factory()->create(['role' => 'pelanggan']);
+        $merchant = $this->createMerchant('Chat Mitra');
+        $createResponse = $this->actingAs($customer)->postJson(
+            route('orders.store'),
+            $this->validOrderPayload($merchant->partnerProfile->id),
+        );
+        $orderId = $createResponse->assertCreated()->json('orders.0.id');
+
+        $this->actingAs($merchant)
+            ->post(route('orders.approve', $orderId));
+
+        $this->actingAs($merchant)
+            ->get(route('partner.chat'))
+            ->assertOk()
+            ->assertSee('Chat Pelanggan')
+            ->assertSee('Pesanan #'.str_pad((string) $orderId, 6, '0', STR_PAD_LEFT));
+    }
+
+    public function test_accepted_order_participants_can_chat_and_other_merchants_are_denied(): void
+    {
+        $customer = User::factory()->create(['role' => 'pelanggan']);
+        $merchant = $this->createMerchant('Chat Print');
+        $otherMerchant = $this->createMerchant('Toko Lain');
+        $createResponse = $this->actingAs($customer)->postJson(
+            route('orders.store'),
+            $this->validOrderPayload($merchant->partnerProfile->id),
+        );
+        $orderId = $createResponse->assertCreated()->json('orders.0.id');
+
+        $this->actingAs($merchant)->post(route('orders.approve', $orderId));
+        $room = ChatRoom::query()
+            ->where('customer_id', $customer->id)
+            ->where('partner_profile_id', $merchant->partnerProfile->id)
+            ->firstOrFail();
+        $this->actingAs($customer)
+            ->post(route('chat.store', $orderId), ['message' => 'Mohon diinformasikan progresnya'])
+            ->assertRedirect(route('chat.room', $room));
+        $this->actingAs($merchant)
+            ->post(route('chat.store', $orderId), ['message' => 'Pesanan sedang diproses'])
+            ->assertRedirect(route('chat.room', $room));
+        $this->actingAs($otherMerchant)
+            ->get(route('orders.chat', $orderId))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('chat_messages', [
+            'order_id' => $orderId,
+            'sender_id' => $customer->id,
+            'message' => 'Mohon diinformasikan progresnya',
+        ]);
+        $this->assertDatabaseHas('chat_messages', [
+            'order_id' => $orderId,
+            'sender_id' => $merchant->id,
+            'message' => 'Pesanan sedang diproses',
+        ]);
+        $this->assertSame(2, ChatMessage::query()->where('order_id', $orderId)->count());
     }
 
     public function test_merchant_cannot_approve_another_shop_order(): void

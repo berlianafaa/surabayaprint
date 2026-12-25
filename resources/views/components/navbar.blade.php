@@ -60,7 +60,9 @@
                             </a>
                             <button type="button" class="icon-btn" aria-label="Notifikasi">
                                 <i class="bi bi-bell"></i>
-                                <span class="notif-dot" aria-hidden="true"></span>
+                                @if (auth()->user()->unreadNotifications()->exists())
+                                    <span class="notif-dot" aria-hidden="true"></span>
+                                @endif
                             </button>
                             <a href="{{ route('profil') }}" class="profile-chip" aria-label="Profil pengguna">
                                 <span class="avatar">{{ strtoupper(substr(auth()->user()->name ?? auth()->user()->username ?? 'U', 0, 1)) }}</span>

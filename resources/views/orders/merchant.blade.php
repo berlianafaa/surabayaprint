@@ -90,6 +90,9 @@
                                 </form>
                             </div>
                         @endif
+                        @if (in_array($order->status, ['awaiting_payment', 'processing', 'completed'], true))
+                            <a href="{{ route('orders.chat', $order) }}" class="merchant-order-message">Chat dengan Pelanggan</a>
+                        @endif
                     </article>
                 @empty
                     <div class="merchant-orders-empty">

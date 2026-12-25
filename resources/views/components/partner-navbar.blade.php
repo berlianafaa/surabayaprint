@@ -14,6 +14,7 @@
                 <li><a href="{{ route('partner.dashboard') }}" class="nav-link-item {{ request()->routeIs('partner.dashboard') ? 'active' : '' }}">Dashboard Mitra</a></li>
                 @if (auth()->user()?->partnerProfile?->approval_status === 'approved' && auth()->user()?->partnerProfile?->setup_completed_at)
                     <li><a href="{{ route('mitra.orders.index') }}" class="nav-link-item {{ request()->routeIs('mitra.orders.*') ? 'active' : '' }}">Pesanan Masuk</a></li>
+                    <li><a href="{{ route('partner.chat') }}" class="nav-link-item {{ request()->routeIs('partner.chat', 'orders.chat') ? 'active' : '' }}">Chat Pelanggan</a></li>
                 @endif
             </ul>
 
